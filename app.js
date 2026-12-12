@@ -45,24 +45,28 @@ catch(e){fail(e);if($('p')){$('vai').disabled=false;$('p').value='';$('p').focus
 function fasce(g){const p=prog[g].slice().sort((a,b)=>a[0]-b[0]);let t=null,da=0;const r=[];
 for(let i=1;i<=7&&t===null;i++){const q=prog[(g+7-i)%7];if(q.length)t=q.reduce((a,b)=>b[0]>a[0]?b:a)[1]}
 for(const [m,v] of p){if(m>da&&t!==null)r.push([da,m,t]);da=m;t=v}if(t!==null)r.push([da,1440,t]);return r}
-const striscia=(f,adesso)=>`<div class="oggi">${f.map(([a,b,t])=>`<div style="width:${(b-a)/14.4}%;background:rgba(var(--tinta),${(.06+Math.max(0,t-28)/22*.6).toFixed(2)})">${b-a>=140?gradi(t/2):''}</div>`).join('')}${adesso===undefined?'':`<i style="left:${adesso/14.4}%"></i>`}</div>`;
-function oggi(){if(!prog||s.giorno===undefined)return '';
-return `<section class="gruppo"><h2>Programma di oggi</h2>${striscia(fasce(s.giorno),s.minuto)}<div class="ore"><span>00:00</span><span>ora sono le ${hm(s.minuto)}</span><span>24:00</span></div></section>`}
+// Colore di una fascia in base ai mezzi gradi: celeste fino a 16, giallo a 18, arancio da 20, rosso a 23
+const TINTE=[[32,96,188,255],[36,255,209,77],[40,255,138,51],[46,244,78,56]];
+const tinta=t=>{const c=TINTE,i=t<=c[0][0]?0:t>=c[3][0]?2:c.findIndex((x,n)=>t<=c[n+1][0]),k=Math.min(1,Math.max(0,(t-c[i][0])/(c[i+1][0]-c[i][0])));return 'rgb('+[1,2,3].map(n=>Math.round(c[i][n]+(c[i+1][n]-c[i][n])*k))+')'};
+const striscia=(f,adesso)=>`<div class="oggi">${f.map(([a,b,t])=>`<div style="width:${(b-a)/14.4}%;background:${tinta(t)}">${b-a>=140?gradi(t/2):''}</div>`).join('')}${adesso===undefined?'':`<i style="left:${adesso/14.4}%"></i>`}</div>`;
+// Scheda del programma con l'interruttore: grigia quando la caldaia non lo sta seguendo
+function oggi(){if(!prog||s.giorno===undefined)return '';const f=fasce(s.giorno),i=f.findIndex(x=>s.minuto<x[1]),su=s.modo=='programma',n=f.slice(i+1).find(x=>x[2]!=f[i][2]);if(i<0)return '';
+const poi=n?' fino alle '+hm(n[0])+', poi '+gradi(n[2]/2):' fino a mezzanotte',riparte=s.base==2&&s.fino;
+return `<section class="scheda ${su?'':'ferma'}"><div class="testa"><h2>Programma di oggi</h2><button class="leva" id="lev" role="switch" aria-checked="${su}" aria-label="Segui il programma"></button></div>
+${striscia(f,s.minuto)}<p>${su?'<b>Ora '+gradi(f[i][2]/2)+'</b>'+poi+'.':riparte?'In pausa: riparte alle '+ora(s.fino)+'.':'<b>Spento:</b> la caldaia non lo segue. Accendilo per avere '+gradi(f[i][2]/2)+' adesso.'}</p></section>`}
 function frase(){if(!s.ready)return ['Termostato non collegato','Riprovo da solo tra qualche secondo.'];
-if(s.modo=='boost')return [s.fino?'Acceso fino alle '+ora(s.fino):'Acceso per 30 minuti','Poi si spegne o segue il programma.'];
+if(s.modo=='boost')return [s.fino?'Acceso fino alle '+ora(s.fino):'Acceso per 30 minuti',s.base==2?'Poi riprende il programma.':s.base===undefined?'Poi torna come prima.':'Poi si spegne da solo.'];
 if(s.modo=='manuale')return ['Tengo la casa a '+gradi(s.setpoint),s.fino?'Fino alle '+ora(s.fino)+'.':'Finché non cambi tu.'];
 if(s.modo=='spento')return ['Riscaldamento spento','Si accende solo sotto i 7°, contro il gelo.'];
-if(s.modo=='programma'&&prog&&s.giorno!==undefined){const f=fasce(s.giorno),i=f.findIndex(x=>s.minuto<x[1]),n=f[i+1];
-return ['Seguo il programma'+(f[i]?': '+gradi(f[i][2]/2):''),n?'Dalle '+hm(n[0])+' passa a '+gradi(n[2]/2)+'.':'Fino a mezzanotte.']}
+if(s.modo=='programma')return ['Seguo il programma',s.heating?'Sto scaldando fino a '+gradi(s.setpoint)+'.':+s.temp>=+s.setpoint?'La casa è già calda abbastanza.':'Porto la casa a '+gradi(s.setpoint)+'.'];
 return [s.setpoint?'Temperatura scelta: '+gradi(s.setpoint):'Pronto','Decide il termostato.']}
 function disegnaCasa(){const [a,b]=frase(),caldo=s.ready&&s.heating;
-if(!mostra('casa',`<div class="disco"><span>In casa</span><b>${s.temp?gradi(s.temp):'--'}</b><strong>${!s.ready?'Non collegato':caldo?'Caldaia accesa':'Caldaia spenta'}</strong><span>${s.hum?'Umidità '+Math.round(s.hum)+'%':''}</span></div>
+if(!mostra('casa',`<div class="disco ${s.ready?'':'grigio'}"><span>In casa</span><b>${s.temp?gradi(s.temp):'--'}</b><strong>${!s.ready?'Non collegato':caldo?'Caldaia accesa':'Caldaia spenta'}</strong><span>${s.hum?'Umidità '+Math.round(s.hum)+'%':''}</span></div>
 <div class="frase"><h1>${a}</h1><p class="sec">${b}</p></div>
-<button class="forte" id="bb">${s.modo=='boost'?'Riparti con 30 minuti':'Accendi per 30 minuti'}</button>
-<section class="gruppo"><h2>Scegli la temperatura</h2><div class="fila">${[18,19,20,21].map(t=>{const q=s.modo=='manuale'&&+s.setpoint==t;return `<button data-q="${t}" class="${q?'on':''}" aria-pressed="${q}">${t}°</button>`}).join('')}<button id="bm">Altro</button></div></section>
-<div class="fila">${[['programma','Segui programma'],['spento','Spegni']].map(([k,n])=>`<button data-m="${k}" class="${s.modo==k?'on':''}" aria-pressed="${s.modo==k}">${k=='spento'&&s.modo==k?'Spento':n}</button>`).join('')}</div>${oggi()}`))return;
-$('bm').onclick=manuale;$('bb').onclick=()=>cmd('mode=boost','Accendo per 30 minuti...');
-on('[data-m]',b=>cmd('mode='+b.dataset.m,b.dataset.m=='spento'?'Spengo...':'Passo al programma...'));
+${s.modo=='boost'?'<button class="stop" id="off">Spegni</button>':'<button class="fuoco" id="bb">Accendi per 30 minuti</button>'}
+<section class="gruppo"><h2>Imposta la temperatura</h2><div class="fila">${[18,19,20,21].map(t=>{const q=s.modo=='manuale'&&+s.setpoint==t;return `<button data-q="${t}" class="${q?'on':''}" aria-pressed="${q}">${t}°</button>`}).join('')}<button id="bm">Altro</button></div>${s.modo=='manuale'?'<button id="off">Spegni</button>':''}</section>${oggi()}`))return;
+$('bm').onclick=manuale;if($('bb'))$('bb').onclick=()=>cmd('mode=boost','Accendo per 30 minuti...');if($('off'))$('off').onclick=()=>cmd('mode=spento','Spengo...');
+if($('lev'))$('lev').onclick=()=>s.modo=='programma'?cmd('mode=spento','Spengo il programma...'):cmd('mode=programma','Accendo il programma...');
 on('[data-q]',b=>cmd('mode=manuale&setpoint='+b.dataset.q+'&fino=','Imposto '+b.dataset.q+'°...'))}
 const aggiorna=async()=>{if(occupato)return;occupato=true;try{s=await api('/api/state');if(!prog)prog=await api('/api/program');if(vista=='casa')disegnaCasa()}catch(e){fail(e)}finally{occupato=false}};
 const cmd=(q,t)=>{msg(t,10000);return api('/api/cmd?'+q,1).then(()=>setTimeout(()=>aggiorna().then(()=>{if($('msg').textContent==t)msg('')}),900),fail)};
@@ -142,7 +146,32 @@ mostra('link',`<h1>Link per ${n}</h1><a id="lk" class="link" target="_blank" rel
 <p class="sec">È come una chiave di casa: dallo solo a ${n}, e la password a voce. Quando chiudi questa pagina non potrai più rivederlo.</p><button class="testo" id="ind">Fatto</button>`);
 $('lk').href=u;$('lt').value=u;$('ind').onclick=dispositivi;
 $('cp').onclick=()=>{$('lt').focus();$('lt').setSelectionRange(0,u.length);msg(document.execCommand('copy')?'Link copiato':'Tieni premuto sul link per copiarlo')}}).catch(e=>{fail(e);if($('vai'))$('vai').disabled=false})})}
-on('[data-n]',b=>(vista!='ed'||!cambiato||confirm('Non hai salvato le modifiche. Uscire lo stesso?'))&&({casa,prog:programmi,disp:dispositivi})[b.dataset.n]());
+// Avviso "casa fredda": solo nella pagina per fuori casa, perche' le notifiche richiedono HTTPS. Il testo della notifica e' in sw.js
+async function avvisi(){let a;try{a=await api('/api/alerts')}catch(e){return fail(e)}disegno='';
+const puo='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;let soglia=a.soglia,attesa=0;
+mostra('avvisi',`<h1>Avviso casa fredda</h1><p>Ti mando una notifica quando in casa scende sotto la temperatura che scegli.</p>
+<section class="scheda"><h2>Avvisami sotto i</h2><div class="grado"><button id="giu" aria-label="Mezzo grado in meno">−</button><b id="v"></b><button id="su" aria-label="Mezzo grado in più">+</button></div></section>
+<p class="sec">Al massimo una volta al giorno, tra le 8 e le 22. Vale solo per questo telefono.</p>
+${a.attivo?'<button id="prova">Manda una notifica di prova</button><button class="rosso" id="spegni">Disattiva gli avvisi</button>':puo?'<button class="forte" id="attiva">Attiva gli avvisi</button>':'<div class="scheda"><p><b>Su iPhone</b> apri l\'app dall\'icona nella schermata Home: dal browser le notifiche non sono disponibili.</p></div>'}`);
+const scrivi=(attivo,url)=>api('/api/alerts?attivo='+(attivo?1:0)+'&soglia='+soglia+(url?'&url='+encodeURIComponent(url):''),1);
+const d=()=>{$('v').textContent=gradi(soglia/2);$('giu').disabled=soglia<=20;$('su').disabled=soglia>=50};d();
+const cambia=x=>{soglia+=x;d();if(a.attivo){clearTimeout(attesa);attesa=setTimeout(()=>scrivi(1).then(()=>msg('Salvato: ti avviso sotto i '+gradi(soglia/2)),fail),900)}};
+$('giu').onclick=()=>cambia(-1);$('su').onclick=()=>cambia(1);
+if($('attiva'))$('attiva').onclick=async()=>{const permesso=Notification.requestPermission();$('attiva').disabled=true;
+try{if(await permesso!='granted')throw Error('Il telefono ha bloccato le notifiche: consentile nelle Impostazioni e riprova.');
+await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready,vecchia=await reg.pushManager.getSubscription();if(vecchia)await vecchia.unsubscribe();
+const k=Uint8Array.from(atob(a.chiave.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});await scrivi(1,sub.endpoint);msg('Avvisi attivi');avvisi()}
+catch(e){fail(e);if($('attiva'))$('attiva').disabled=false}};
+if($('spegni'))$('spegni').onclick=async()=>{try{clearTimeout(attesa);await scrivi(0);msg('Avvisi disattivati');avvisi();
+const reg=puo&&await navigator.serviceWorker.getRegistration(),sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){fail(e)}};
+if($('prova'))$('prova').onclick=async()=>{$('prova').disabled=true;msg('Invio...',15000);
+try{if('caches' in window)await (await caches.open('termo')).put('prova',new Response(String(Date.now())));await api('/api/alerts/test',1);let r;
+for(let i=0;i<8;i++){await new Promise(f=>setTimeout(f,1500));r=(await api('/api/alerts')).esito;if(r!=1)break}
+if(r>=200&&r<300)msg('Inviata: dovrebbe comparire tra poco.');else if(r==404||r==410){msg('Il telefono non accetta più questi avvisi: attivali di nuovo.',8000);return avvisi()}else msg('Invio non riuscito (codice '+r+').',9000)}
+catch(e){fail(e)}if($('prova'))$('prova').disabled=false}}
+$('nav4').hidden=!R;
+on('[data-n]',b=>(vista!='ed'||!cambiato||confirm('Non hai salvato le modifiche. Uscire lo stesso?'))&&({casa,prog:programmi,disp:dispositivi,avvisi})[b.dataset.n]());
 setInterval(()=>vista=='casa'&&!document.hidden&&aggiorna(),5000);
 document.addEventListener('visibilitychange',()=>vista=='casa'&&!document.hidden&&aggiorna());
 !tk?abbina():!ss?login():casa();
