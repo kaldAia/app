@@ -26,6 +26,7 @@
       localStorage.setItem('rc', JSON.stringify({ h: d.h, u: d.u, p: d.p }));
       localStorage.setItem('tk', d.k);
       sessionStorage.removeItem('ss');
+      localStorage.removeItem('ss');
       chiudi();
       chiavi = null;
       return true;
