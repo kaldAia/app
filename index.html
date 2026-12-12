@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src wss://*.hivemq.cloud:8884 wss://*.emqxsl.com:8084; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="it"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src wss://*.hivemq.cloud:8884 wss://*.emqxsl.com:8084; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><link rel="icon" href="icona-192.png"><link rel="apple-touch-icon" href="icona-180.png"><link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Termo"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="color-scheme" content="light dark">
 <title>Termo di Gio</title>
 <style>
@@ -13,7 +13,7 @@ h1{font-size:26px;line-height:1.2;margin:0;font-weight:700}h2{font-size:17px;mar
 button,input,select{font:inherit;color:inherit;border:1px solid var(--riga);border-radius:14px;background:var(--sup);min-height:48px;padding:10px 14px}
 button{cursor:pointer;font-weight:600}button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-input:not([type=checkbox]){width:100%}input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--pri);margin:0}
+input:not([type=checkbox]){width:100%;min-width:0}input[type=time]{-webkit-appearance:none;appearance:none;text-align:center}input::-webkit-date-and-time-value{text-align:center;margin:0}input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--pri);margin:0}
 label.sp{display:flex;align-items:center;gap:10px;min-height:44px}.campo{display:grid;gap:6px}.campo[hidden]{display:none}
 .forte{background:var(--pri);color:var(--supri);border-color:var(--pri);min-height:60px;font-size:19px;width:100%}
 .testo{background:none;border-color:transparent;color:var(--pri)}
@@ -30,7 +30,7 @@ label.sp{display:flex;align-items:center;gap:10px;min-height:44px}.campo{display
 .oggi div{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;overflow:hidden}
 .oggi i{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}.ore{display:flex;justify-content:space-between;font-size:14px;color:var(--sec)}
 .voce{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--sup);border-radius:16px;padding:12px 12px 12px 16px;min-height:64px}
-.punto{display:grid;grid-template-columns:auto 1fr auto 1fr 48px;align-items:center;gap:8px}.punto input,.punto select{padding:8px;min-width:0;width:100%}.punto button{padding:0;font-size:22px}
+.punto{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) 48px;align-items:center;gap:8px}.punto input,.punto select{padding:8px;min-width:0;width:100%}.punto button{padding:0;font-size:22px}
 .passo{display:grid;grid-template-columns:68px 1fr 68px;align-items:center;text-align:center}.passo button{height:68px;border-radius:50%;font-size:32px;padding:0;line-height:1}.passo b{font-size:60px;font-weight:300;font-variant-numeric:tabular-nums}
 .codice{font-size:40px;font-weight:650;letter-spacing:.06em;text-align:center;font-variant-numeric:tabular-nums}
 .link{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--pri);color:var(--supri);font-weight:600;text-decoration:none}
